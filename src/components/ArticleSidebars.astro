@@ -1,0 +1,116 @@
+---
+import type { Lang } from '../i18n';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  lang: Lang;
+  dateLabel: string;
+  categoryLabel: string;
+  tags: string[];
+}
+
+const { headings, lang, dateLabel, categoryLabel, tags } = Astro.props;
+const labels = lang === 'en'
+  ? {
+      toc: 'Contents',
+      info: 'Article info',
+      date: 'Published',
+      category: 'Category',
+      tags: 'Tags',
+      progress: 'Reading progress',
+      backTop: 'Back to top',
+    }
+  : {
+      toc: '目录',
+      info: '本文信息',
+      date: '发布日期',
+      category: '分类',
+      tags: '关键词',
+      progress: '阅读进度',
+      backTop: '返回顶部',
+    };
+---
+
+<div class="side-slot side-left">
+  <aside class="side-inner">
+    <button class="toc-toggle" id="toc-toggle" type="button" aria-expanded="false">{labels.toc}</button>
+    <div class="toc-body" id="toc-body">
+      <p class="toc-title">{labels.toc}</p>
+      <ul class="toc-list">
+        {headings.map((h) => (
+          <li>
+            <a class={`depth-${h.depth}`} href={`#${h.slug}`} data-target={h.slug}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<div class="side-slot side-right">
+  <aside class="side-inner">
+    <div class="info-card">
+      <p class="info-head">{labels.info}</p>
+      <dl>
+        <dt>{labels.date}</dt>
+        <dd class="mono">{dateLabel}</dd>
+        <dt>{labels.category}</dt>
+        <dd>{categoryLabel}</dd>
+        {tags.length > 0 && (
+          <>
+            <dt>{labels.tags}</dt>
+            <dd class="tag-list">
+              {tags.map((tag) => <span>{tag}</span>)}
+            </dd>
+          </>
+        )}
+        <dt>{labels.progress}</dt>
+        <dd class="mono" id="read-pct">0%</dd>
+      </dl>
+      <div class="read-meter"><i></i></div>
+      <button class="back-top" id="back-top" type="button">↑ {labels.backTop}</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const tocToggle = document.getElementById('toc-toggle');
+  const tocBody = document.getElementById('toc-body');
+  if (tocToggle && tocBody) {
+    tocToggle.addEventListener('click', () => {
+      const open = tocBody.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+  const backTop = document.getElementById('back-top');
+  if (backTop) {
+    backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc-list a')];
+  const targets = links
+    .map((a) => document.getElementById(a.dataset.target || ''))
+    .filter((el): el is HTMLElement => Boolean(el));
+
+  function updateActive() {
+    const y = window.scrollY + 110;
+    let active: HTMLElement | undefined = targets[0];
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top + window.scrollY <= y) active = el;
+    }
+    links.forEach((a) => a.classList.toggle('active', a.dataset.target === active?.id));
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.round(Math.min(100, Math.max(0, (window.scrollY / max) * 100)));
+    document.documentElement.style.setProperty('--progress', pct + '%');
+    const readPct = document.getElementById('read-pct');
+    if (readPct) readPct.textContent = pct + '%';
+  }
+
+  window.addEventListener('scroll', updateActive, { passive: true });
+  updateActive();
+</script>

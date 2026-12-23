@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import ArticleSidebars from '../../../components/ArticleSidebars.astro';
 import { render } from 'astro:content';
 import {
   CATEGORY_LABELS,
@@ -54,16 +55,18 @@ const translated = hasTranslation(fam, lang);
       )}
     </header>
 
-    {toc.length > 2 && (
-      <nav class="chips" style="margin-bottom: 8px;">
-        {toc.map((h) => (
-          <a href={`#${h.slug}`}>{h.text}</a>
-        ))}
-      </nav>
-    )}
+    <div class="article-layout">
+      <ArticleSidebars
+        headings={toc}
+        lang={lang}
+        dateLabel={formatDate(post.data.date, lang)}
+        categoryLabel={CATEGORY_LABELS[lang][post.data.category]}
+        tags={post.data.tags}
+      />
 
-    <div class="prose">
-      <Content />
+      <div class="prose">
+        <Content />
+      </div>
     </div>
   </article>
 </Base>
